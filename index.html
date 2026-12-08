@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Village & Tank Monitor - 3D A-to-Z Build & Live Valve Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #1c1917;
+            user-select: none;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.55);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.85);
+        }
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+    </style>
+</head>
+<body class="text-stone-100">
+
+    <!-- 3D WebGL Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Header Bar -->
+    <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-3 sm:p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto shadow-xl flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 font-bold text-xl">
+                💧
+            </div>
+            <div>
+                <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-sky-300 leading-tight">
+                    AI VILLAGE &amp; TANK MONITOR
+                </h1>
+                <p class="text-xs text-stone-300 font-medium">
+                    AI ग्रामीण जल एवं टैंक स्तर मॉनिटर • 3D A-to-Z Build &amp; Live Demo
+                </p>
+                <p class="text-[11px] text-amber-200/90 font-medium mt-0.5">
+                    Created by: <span class="font-bold text-white">Himanshi</span> • Class 9th • Shaheed Dharambir Govt Model Sanskriti School Dhakla
+                </p>
+            </div>
+        </div>
+
+        <!-- Mode Switcher & Camera Reset -->
+        <div class="glass-panel rounded-2xl p-1.5 pointer-events-auto shadow-xl flex items-center gap-1.5 self-end sm:self-auto">
+            <button id="btn-mode-sim" type="button" onclick="setMode('sim')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-md flex items-center gap-1.5">
+                <span>⚡</span> <span>Live Demo</span>
+            </button>
+            <button id="btn-mode-build" type="button" onclick="setMode('build')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-stone-300 hover:text-white hover:bg-white/10 flex items-center gap-1.5">
+                <span>🛠️</span> <span>A-to-Z Build</span>
+            </button>
+            <div class="h-5 w-px bg-stone-700 mx-0.5"></div>
+            <button type="button" onclick="resetCamera()" title="Reset 3D View" class="p-2 rounded-xl text-stone-300 hover:text-sky-300 hover:bg-white/10 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Desktop Controls Hint -->
+    <div class="fixed top-20 right-4 z-10 hidden lg:flex flex-col gap-1.5 pointer-events-none">
+        <div class="glass-panel rounded-xl px-3 py-2 text-[11px] text-stone-300 flex items-center gap-2">
+            <span class="text-sky-400 font-bold">🖱️ Drag:</span> Rotate 360°
+            <span class="text-stone-600">|</span>
+            <span class="text-sky-400 font-bold">Scroll:</span> Zoom
+            <span class="text-stone-600">|</span>
+            <span class="text-sky-400 font-bold">Right-Drag:</span> Pan
+        </div>
+    </div>
+
+    <!-- BUILD MODE: A-to-Z Step Instructions Panel -->
+    <aside id="build-panel" class="hidden fixed bottom-0 left-0 right-0 sm:right-auto sm:bottom-4 sm:left-4 sm:w-[415px] md:w-[440px] z-20 glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[52vh] sm:max-h-[calc(100vh-105px)] transition-all duration-300">
+        <!-- Step Progress Header -->
+        <div class="p-3.5 sm:p-4 pb-2.5 border-b border-white/10">
+            <div class="flex items-center justify-between mb-2 gap-1.5">
+                <span id="step-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                    STEP 1 OF 12
+                </span>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-autoplay" type="button" onclick="toggleAutoPlay()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 transition flex items-center gap-1">
+                        <span id="autoplay-icon">▶</span> <span id="autoplay-text">Auto-Build</span>
+                    </button>
+                    <button type="button" onclick="jumpToStep(12)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-600 transition">
+                        Full Model
+                    </button>
+                    <button id="btn-hide-steps" type="button" onclick="setBuildPanelHidden(true)" title="Hide guiding steps menu" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition flex items-center gap-1">
+                        <span>✕</span> <span>Hide</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mb-2">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 transition-all duration-500" style="width: 8.33%"></div>
+            </div>
+
+            <!-- Step Pills Scroller -->
+            <div id="step-pills" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Step Title & Detailed Instructions -->
+        <div id="build-step-body" class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+                <h2 id="step-title" class="text-sm sm:text-lg font-bold text-white leading-snug">
+                    A–B: Materials &amp; Tools Checklist
+                </h2>
+                <button id="btn-toggle-build-sheet" type="button" onclick="toggleMobileSheet()" class="sm:hidden shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-stone-800 text-sky-300 border border-stone-600">
+                    Minimize
+                </button>
+            </div>
+            <p id="step-desc" class="text-xs sm:text-sm text-stone-300 leading-relaxed"></p>
+            <div id="step-bullets" class="bg-stone-900/75 rounded-2xl p-2.5 sm:p-3 border border-white/5 space-y-1.5 text-xs text-stone-200"></div>
+        </div>
+
+        <!-- Footer Navigation Buttons -->
+        <div id="build-step-footer" class="p-3 sm:p-4 border-t border-white/10 flex items-center justify-between gap-2 bg-stone-950/40 rounded-b-3xl">
+            <button id="btn-prev" type="button" onclick="prevStep()" class="flex-1 py-2 sm:py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-stone-800 hover:bg-stone-700 disabled:opacity-40 disabled:pointer-events-none text-white transition flex items-center justify-center gap-1.5">
+                <span>←</span> Previous
+            </button>
+            <button id="btn-next" type="button" onclick="nextStep()" class="flex-[1.4] py-2 sm:py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-lg shadow-sky-900/30 transition flex items-center justify-center gap-1.5">
+                <span id="btn-next-text">Next Step</span> <span>→</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Floating Chip to Bring Back Hidden Steps Menu -->
+    <button id="btn-show-steps" type="button" onclick="setBuildPanelHidden(false)" class="hidden fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-20 glass-panel px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-sky-300 hover:text-sky-200 border border-sky-500/40 transition flex items-center gap-2">
+        <span>🛠️</span>
+        <span id="show-steps-label">Show Steps (1/12)</span>
+    </button>
+
+    <!-- Floating Chip to Bring Back Hidden Live Demo Panel -->
+    <button id="btn-show-sim" type="button" onclick="setSimPanelHidden(false)" class="hidden fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-20 glass-panel px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-emerald-300 hover:text-emerald-200 border border-emerald-500/40 transition flex items-center gap-2">
+        <span>⚡</span>
+        <span id="show-sim-label">Show Demo</span>
+    </button>
+
+    <!-- SIMULATION / LIVE WATER LEVEL & VALVE DEMO PANEL -->
+    <aside id="sim-panel" class="hidden fixed bottom-0 left-0 right-0 sm:right-auto sm:bottom-4 sm:left-4 sm:w-[450px] z-20 glass-panel rounded-t-3xl sm:rounded-3xl shadow-2xl p-3.5 sm:p-4 space-y-3 max-h-[45vh] sm:max-h-[calc(100vh-105px)] overflow-y-auto transition-all duration-300">
+        <!-- Header with Status Badge & Hide Demo Button -->
+        <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+            <div class="min-w-0">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">
+                    Smart Water Level &amp; Valve Simulator
+                </span>
+                <h2 class="text-sm sm:text-base font-bold text-white mt-0.5 truncate">
+                    AI Village &amp; Tank Monitor Live Demo
+                </h2>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <div id="ai-status-badge" class="px-2 py-1 rounded-xl bg-stone-800 border border-stone-700 text-[10px] sm:text-xs font-mono text-sky-300">
+                    FULL 88%
+                </div>
+                <button id="btn-hide-sim" type="button" onclick="setSimPanelHidden(true)" title="Hide demo menu for unobstructed 3D view" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition flex items-center gap-1">
+                    <span>✕</span> <span>Hide Demo</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3D Camera Views -->
+        <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">3D Camera Views</span>
+                <span class="text-[10px] text-stone-400">Pinch / Drag anytime</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setDemoCameraView('full')" id="view-btn-full" class="demo-view-btn py-2 px-2 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-500/40 transition flex items-center justify-center gap-1">
+                    <span>🔭</span> <span>Full Model</span>
+                </button>
+                <button type="button" onclick="setDemoCameraView('tank')" id="view-btn-tank" class="demo-view-btn py-2 px-2 rounded-xl text-xs font-semibold bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-600 transition flex items-center justify-center gap-1">
+                    <span>🧴</span> <span>Tank &amp; Flap</span>
+                </button>
+                <button type="button" onclick="setDemoCameraView('valve')" id="view-btn-valve" class="demo-view-btn py-2 px-2 rounded-xl text-xs font-semibold bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-stone-600 transition flex items-center justify-center gap-1">
+                    <span>⚙️</span> <span>Auto Valve</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Auto-Cycle Demo & Live Sensor Telemetry Readout -->
+        <div class="bg-stone-900/90 p-2.5 rounded-2xl border border-white/10 space-y-2">
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="startWaterCycleAutoDemo()" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-500 hover:to-cyan-500 text-white shadow transition flex items-center justify-center gap-1.5">
+                    <span>🎬</span> <span id="auto-demo-label">Auto-Demo (Drain → Refill → Full Cut-Off)</span>
+                </button>
+                <button type="button" id="btn-village-drain" onclick="toggleVillageDrainMode()" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 transition shrink-0">
+                    🚰 Village Use
+                </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold">
+                <div class="py-1 px-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300">
+                    Tank: <span id="readout-level" class="font-extrabold text-white">FULL</span>
+                </div>
+                <div class="py-1 px-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300">
+                    Flap Angle: <span id="readout-flap" class="font-extrabold text-white">34°</span>
+                </div>
+                <div class="py-1 px-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                    Auto Valve: <span id="readout-valve" class="font-extrabold text-white">CLOSED</span>
+                </div>
+            </div>
+            <!-- 4-Stage Live Signal Pipeline Strip -->
+            <div class="grid grid-cols-4 gap-1 text-center text-[9px] font-bold pt-0.5">
+                <div id="pipe-stage-1" class="py-1 px-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-300">1. Float Flap</div>
+                <div id="pipe-stage-2" class="py-1 px-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-300">2. AI Camera</div>
+                <div id="pipe-stage-3" class="py-1 px-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-300">3. AI Brain</div>
+                <div id="pipe-stage-4" class="py-1 px-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-300">4. Auto Valve</div>
+            </div>
+        </div>
+
+        <!-- Select Water Level Scenario (LOW, MEDIUM, FULL, OVERFLOW) -->
+        <div class="space-y-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">Set Village Tank Water Level (Live Sensor &amp; Valve Response)</span>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setWaterLevelMode('low')" id="lvl-btn-low" class="lvl-btn p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 border border-rose-500/35 transition flex flex-col items-center gap-1 text-center">
+                    <span class="text-xl leading-none">🪫</span>
+                    <span class="text-[11px] font-bold text-rose-200 leading-tight">LOW (खाली/कम)</span>
+                    <span class="text-[9px] text-rose-300/80">Opens Inlet Valve</span>
+                </button>
+                <button type="button" onclick="setWaterLevelMode('medium')" id="lvl-btn-medium" class="lvl-btn p-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 border border-amber-500/35 transition flex flex-col items-center gap-1 text-center">
+                    <span class="text-xl leading-none">💧</span>
+                    <span class="text-[11px] font-bold text-amber-200 leading-tight">MEDIUM (मध्यम)</span>
+                    <span class="text-[9px] text-amber-300/80">Balanced Supply</span>
+                </button>
+                <button type="button" onclick="setWaterLevelMode('full')" id="lvl-btn-full" class="lvl-btn p-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 active:scale-95 border border-sky-400/50 transition flex flex-col items-center gap-1 text-center ring-2 ring-sky-400/60">
+                    <span class="text-xl leading-none">🌊</span>
+                    <span class="text-[11px] font-bold text-sky-100 leading-tight">FULL (भरा हुआ)</span>
+                    <span class="text-[9px] text-sky-200/80">Stops Overflow</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Fine Water Level Slider -->
+        <div class="bg-stone-900/75 rounded-2xl px-3 py-2 border border-white/10 space-y-1">
+            <div class="flex justify-between text-[11px] font-semibold">
+                <span class="text-stone-300">Manual Water Level Control</span>
+                <span id="slider-pct-label" class="text-sky-300 font-mono">88%</span>
+            </div>
+            <input id="water-slider" type="range" min="12" max="95" value="88" oninput="onManualSliderChange(this.value)" class="w-full accent-sky-400 cursor-pointer h-1.5 bg-stone-700 rounded-lg">
+        </div>
+
+        <!-- Live AI Brain & Valve Telemetry Box -->
+        <div class="bg-stone-950/85 rounded-2xl p-2.5 border border-white/10 space-y-1">
+            <div class="flex justify-between text-[10px] text-stone-400">
+                <span>AI Camera → AI Brain → Automatic Valve</span>
+                <span id="sim-step-indicator" class="text-sky-300 font-semibold">Tank Full • Valve Shut</span>
+            </div>
+            <div id="sim-log" class="text-xs font-medium text-stone-200 min-h-[34px] flex items-center leading-snug">
+                💧 Tank is <b>FULL (भरा हुआ)</b>: Cardboard Sensor Flap is raised, AI Camera signals AI Brain, and Automatic Gate/Valve closes to prevent village water wastage!
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        // ==========================================
+        // 1. A-TO-Z STEP-BY-STEP ASSEMBLY DATA (12 STEPS)
+        // ==========================================
+        const STEPS_DATA = [
+            {
+                step: 1,
+                title: "A–B: Materials & Craft Supplies Checklist",
+                desc: "Collect corrugated cardboard sheets, a clear plastic water bottle, colored papers, a blue bottle cap, jumper wires, wooden matchsticks/pins, glue, and black/red markers.",
+                bullets: [
+                    "📦 Corrugated cardboard sheets for the base, inclined backboard, tank pedestal, sensor flap & valve",
+                    "🧴 1 clear transparent plastic bottle (1L) with blue screw cap + blue-tinted water",
+                    "🔵 1 blue bottle cap + white cylinder barrel for 'AI Camera & Sensor'",
+                    "🔌 3–4 colored jumper wires (Red, Green, Blue) + 2 thin wooden sticks/pins for valve linkage",
+                    "🖊️ Black & red markers, pink/sky-blue paper for 'AI BRAIN', white PVA glue & scissors"
+                ],
+                tip: "Use a clear, smooth-sided water bottle so the FULL, MEDIUM, and LOW water markings are clearly visible from the front.",
+                camPos: [3.2, 4.4, 6.8],
+                camTarget: [0, 1.7, 0]
+            },
+            {
+                step: 2,
+                title: "C–D: Base Platform, Sloped Display Board & Rear A-Frame",
+                desc: "Cut a rectangular base platform (36cm × 30cm) and mount a tall backboard tilted slightly backward (~18°), supported by triangular A-frame side struts at the rear.",
+                bullets: [
+                    "📐 Cut Base Plate (36cm × 30cm) and Sloped Display Board (36cm × 42cm)",
+                    "🔺 Cut two triangular rear support walls + cross brace to hold the main board at an ergonomic 72° viewing angle",
+                    "🧴 Glue the bottom edge of the sloped board along the back half of the base plate"
+                ],
+                tip: "Tilting the main board slightly backward makes both the labels and the 3D sensors much easier to read on a classroom table.",
+                camPos: [-3.8, 3.8, 6.2],
+                camTarget: [0, 1.8, -0.3]
+            },
+            {
+                step: 3,
+                title: "E–F: Main Header & Bilingual Project Title",
+                desc: "Write the bold bilingual title across the top header section of the sloped backboard using a black felt-tip marker.",
+                bullets: [
+                    "🖊️ Line 1 (Top Capitals): AI VILLAGE & TANK MONITOR",
+                    "🖊️ Line 2 (Hindi Subtitle): (AI ग्रामीण जल एवं टैंक स्तर मॉनिटर)",
+                    "📏 Center both lines neatly across the top 8cm header strip"
+                ],
+                tip: "Sketch lightly with a pencil first so all letters have uniform height and spacing.",
+                camPos: [0.2, 4.6, 5.2],
+                camTarget: [0, 3.5, -0.7]
+            },
+            {
+                step: 4,
+                title: "G–H: 'VILLAGE WATER TANK' Pedestal & Side Guide Pillar",
+                desc: "Build the rectangular cardboard tank base box on the front-left of the platform labeled 'VILLAGE WATER TANK', plus a tall vertical support pillar on its right side.",
+                bullets: [
+                    "📦 Assemble a sturdy rectangular box (13cm × 12cm × 7cm) and glue it to the front-left of the base",
+                    "🖊️ Write 'VILLAGE WATER TANK' in bold black marker across the front face",
+                    "🧱 Attach a vertical cardboard guide column on the right side of the pedestal to steady the bottle and guide the float flap"
+                ],
+                tip: "Keep the top of the pedestal flat so the water bottle sits securely without tipping.",
+                camPos: [-2.6, 2.5, 5.2],
+                camTarget: [-1.05, 0.7, 0.85]
+            },
+            {
+                step: 5,
+                title: "I–J: Clear Water Bottle Tank with Bilingual Level Scale",
+                desc: "Mark three horizontal level rings around the clear plastic bottle, label them in English & Hindi, fill with blue water, cap it tightly, and mount it on the pedestal.",
+                bullets: [
+                    "🌊 Top Band: 'FULL / भरा हुआ'",
+                    "💧 Middle Band: 'MEDIUM / मध्यम'",
+                    "🪫 Bottom Band: 'LOW / खाली/कम'",
+                    "🔵 Fill with blue-colored water and place firmly on top of the 'VILLAGE WATER TANK' box"
+                ],
+                tip: "Add 2 drops of blue food coloring or ink to the water so the water level line stands out clearly!",
+                camPos: [-2.8, 3.0, 4.8],
+                camTarget: [-1.12, 1.65, 0.85]
+            },
+            {
+                step: 6,
+                title: "K–L: Hinged 'Cardboard Sensor Flap / सेंसर फ्लैप'",
+                desc: "Mount a raised rectangular cardboard hinge block on the upper-left of the sloped board with a downward-pointing sensor paddle that rides against the water level indicator.",
+                bullets: [
+                    "📐 Glue a layered cardboard hinge mount on the upper-left section and write 'Cardboard Sensor Flap / सेंसर फ्लैप'",
+                    "🔗 Attach a hinged cardboard flap arm pointing downward toward the FULL / MEDIUM / LOW scale",
+                    "🖊️ Write the matching level labels ('FULL / भरा हुआ', 'MEDIUM', 'खाली/कम') along the board beside the tank"
+                ],
+                tip: "Leave the hinge crease flexible so the flap pivots smoothly as the water level rises and falls!",
+                camPos: [-1.6, 3.8, 4.4],
+                camTarget: [-0.45, 2.5, -0.2]
+            },
+            {
+                step: 7,
+                title: "M–O: 'AI Camera & Sensor / कैमरा और सेंसर' Module",
+                desc: "Assemble the optical/ultrasonic water-level sensor on the upper-right of the sloped board using a blue bottle cap and white cylindrical barrel.",
+                bullets: [
+                    "🔵 Glue a square cardboard mounting pad on the upper-right deck",
+                    "📸 Glue the blue bottle cap onto the pad and attach the white sensor barrel with a black tip",
+                    "🖊️ Label it 'AI Camera & Sensor / कैमरा और सेंसर' with a pointer arrow"
+                ],
+                tip: "Point the blue camera lens toward the Cardboard Sensor Flap so it 'reads' the flap's angle in real time.",
+                camPos: [1.8, 4.1, 4.2],
+                camTarget: [0.45, 2.75, -0.3]
+            },
+            {
+                step: 8,
+                title: "P–R: 'AI BRAIN / AI मस्तिष्क' Processing Hub & Wires",
+                desc: "Build the pink-and-blue 'AI BRAIN / AI मस्तिष्क' control box on the mid-right of the board, label 'Processing Hub' underneath, and connect 3 colored jumper wires.",
+                bullets: [
+                    "📦 Cover a small cardboard box (9cm × 6.5cm × 4cm) in sky-blue & pink paper and write 'AI BRAIN / AI मस्तिष्क' in red",
+                    "🖊️ Write 'Processing Hub' on the cardboard directly below the box",
+                    "🔌 Route Red, Green, and Blue wires in a neat curve from the sensor barrel into the AI Brain"
+                ],
+                tip: "Use a tiny dab of glue at the wire ends so they stay plugged into the sensor and AI Brain.",
+                camPos: [2.8, 3.6, 4.4],
+                camTarget: [0.95, 2.15, -0.15]
+            },
+            {
+                step: 9,
+                title: "S–U: Signal Flow Arrows (Blue & Red Logic Paths)",
+                desc: "Draw crisp dark-blue and red directional flow arrows on the sloped board showing how sensor data travels to the AI Brain and down to the Automatic Gate/Valve.",
+                bullets: [
+                    "➡️ Draw a red arrow from the sensor flap toward the AI Camera & Sensor",
+                    "⬆️ Draw a blue feedback arrow from the tank scale up toward the sensor",
+                    "⬇️ Draw two long dark-blue control lines running down from the AI Brain to the Automatic Gate/Valve"
+                ],
+                tip: "Use a ruler for straight lines so the logic flowchart looks super neat and easy for judges to follow!",
+                camPos: [0.4, 3.2, 4.6],
+                camTarget: [0.1, 1.9, -0.1]
+            },
+            {
+                step: 10,
+                title: "V–X: 'AUTOMATIC GATE / VALVE (स्वचालित गेट)' & Linkage Rods",
+                desc: "Construct the triangular/trapezoidal cardboard valve flap on the lower-center board with a pin pivot, and connect two thin linkage rods across to the Water Tank inlet.",
+                bullets: [
+                    "🔺 Cut a trapezoidal cardboard valve paddle and mount it on a vertical pin axle at the bottom of the blue signal lines",
+                    "🥢 Connect two parallel thin wooden sticks/rods from the valve pivot across to the tank side port",
+                    "🖊️ Label 'AUTOMATIC GATE/VALVE / स्वचालित गेट' on the right and '→ Water Tank' at the bottom"
+                ],
+                tip: "Test pivoting the triangular valve gate by hand—watch how the twin linkage rods push and pull the tank inlet gate!",
+                camPos: [0.6, 2.2, 4.4],
+                camTarget: [-0.2, 1.05, 0.35]
+            },
+            {
+                step: 11,
+                title: "Y: Final Wiring & Mechanical Calibration Check",
+                desc: "Verify that the Cardboard Sensor Flap, AI Camera & Sensor, AI Brain wires, and Automatic Gate/Valve linkage move smoothly together without catching.",
+                bullets: [
+                    "🔍 Check that the bottle sits firmly on the 'VILLAGE WATER TANK' pedestal",
+                    "⚙️ Confirm the Automatic Gate/Valve rotates smoothly when water drops from FULL to LOW",
+                    "🖊️ Touch up any marker labels so both English and Hindi text are bold and clear"
+                ],
+                tip: "Keep a small cup of water nearby during your live presentation so you can demonstrate filling the tank!",
+                camPos: [2.4, 3.2, 5.4],
+                camTarget: [0, 1.7, 0.1]
+            },
+            {
+                step: 12,
+                title: "Z: Complete Model & Live Water Level Simulator!",
+                desc: "Your AI Village & Tank Monitor ('AI ग्रामीण जल एवं टैंक स्तर मॉनिटर') is ready! Switch to 'Live Demo' mode to test LOW, MEDIUM, and FULL water levels in real time.",
+                bullets: [
+                    "✅ LOW (खाली/कम): Flap drops → AI Brain opens Automatic Gate/Valve to refill village tank",
+                    "✅ MEDIUM (मध्यम): Balanced village water supply monitored continuously",
+                    "✅ FULL (भरा हुआ): Flap rises → AI Brain shuts Automatic Gate/Valve to prevent overflow!"
+                ],
+                tip: "Click 'Live Demo' in the top bar now to test the water slider and Auto-Demo cycle!",
+                camPos: [2.5, 3.6, 5.8],
+                camTarget: [0, 1.75, 0.15]
+            }
+        ];
+
+        // ==========================================
+        // 2. THREE.JS SCENE SETUP
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x211d1a);
+        scene.fog = new THREE.FogExp2(0x211d1a, 0.028);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(2.5, 3.6, 5.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.03;
+        controls.minDistance = 1.6;
+        controls.maxDistance = 18;
+        controls.target.set(0, 1.75, 0.15);
+
+        let isCameraTransitioning = false;
+        function cancelAutoCameraGlide() {
+            isCameraTransitioning = false;
+        }
+        controls.addEventListener('start', cancelAutoCameraGlide);
+        renderer.domElement.addEventListener('wheel', cancelAutoCameraGlide, { passive: true });
+        renderer.domElement.addEventListener('touchstart', cancelAutoCameraGlide, { passive: true });
+
+        // Warm studio classroom lighting
+        const ambientLight = new THREE.AmbientLight(0xfff5e8, 0.68);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xfff2de, 1.15);
+        mainLight.position.set(4.8, 9.0, 6.8);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 2048;
+        mainLight.shadow.mapSize.height = 2048;
+        mainLight.shadow.camera.near = 1;
+        mainLight.shadow.camera.far = 24;
+        const d = 5.5;
+        mainLight.shadow.camera.left = -d;
+        mainLight.shadow.camera.right = d;
+        mainLight.shadow.camera.top = d;
+        mainLight.shadow.camera.bottom = -d;
+        mainLight.shadow.bias = -0.0005;
+        scene.add(mainLight);
+
+        const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.42);
+        fillLight.position.set(-6, 5, -4);
+        scene.add(fillLight);
+
+        // ==========================================
+        // 3. PROCEDURAL TEXTURE GENERATORS
+        // ==========================================
+        function createCardboardTexture(width = 512, height = 512, drawCallback = null, baseHex = '#c59b6d') {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, width, height);
+
+            // Subtle corrugated ribs
+            ctx.fillStyle = 'rgba(92, 62, 34, 0.045)';
+            for (let y = 0; y < height; y += 6) {
+                ctx.fillRect(0, y, width, 2);
+            }
+
+            // Recycled paper speckles
+            for (let i = 0; i < 3000; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                const r = Math.random() * 1.4;
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(70, 45, 20, 0.14)' : 'rgba(255, 235, 210, 0.12)';
+                ctx.fillRect(x, y, r, r);
+            }
+
+            const grad = ctx.createRadialGradient(width/2, height/2, width*0.3, width/2, height/2, width*0.75);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, 'rgba(75, 48, 22, 0.14)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            if (drawCallback) {
+                drawCallback(ctx, width, height);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function createWoodTableTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#5c3c24';
+            ctx.fillRect(0, 0, 1024, 1024);
+
+            for (let p = 0; p < 8; p++) {
+                const y0 = p * 128;
+                ctx.fillStyle = p % 2 === 0 ? 'rgba(40, 22, 10, 0.25)' : 'rgba(130, 85, 50, 0.15)';
+                ctx.fillRect(0, y0, 1024, 126);
+                ctx.fillStyle = '#2d1a0e';
+                ctx.fillRect(0, y0 + 126, 1024, 2);
+
+                for (let g = 0; g < 60; g++) {
+                    ctx.strokeStyle = `rgba(35, 18, 8, ${Math.random() * 0.18})`;
+                    ctx.lineWidth = 1 + Math.random() * 2;
+                    ctx.beginPath();
+                    const gy = y0 + Math.random() * 124;
+                    ctx.moveTo(0, gy);
+                    ctx.bezierCurveTo(300, gy + (Math.random()-0.5)*10, 700, gy + (Math.random()-0.5)*10, 1024, gy);
+                    ctx.stroke();
+                }
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(2, 2);
+            return tex;
+        }
+
+        function createPaperLabelTexture(bgColor, line1, line2, textColor = '#1a1a1a', borderColor = null) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 320;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 512, 320);
+
+            if (borderColor) {
+                ctx.strokeStyle = borderColor;
+                ctx.lineWidth = 16;
+                ctx.strokeRect(8, 8, 496, 304);
+            }
+
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = 'bold 54px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText(line1, 256, 115);
+
+            ctx.font = 'bold 50px "Inter", sans-serif';
+            ctx.fillText(line2, 256, 210);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function createBottleScaleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.clearRect(0, 0, 1024, 512);
+
+            // Front face of cylinder maps near u = 0.5 (x = 512)
+            const cx = 512;
+            const levels = [
+                { y: 120, en: 'FULL', hi: 'भरा हुआ' },
+                { y: 265, en: 'MEDIUM', hi: 'मध्यम' },
+                { y: 405, en: 'LOW', hi: 'खाली/कम' }
+            ];
+
+            ctx.strokeStyle = '#111827';
+            ctx.fillStyle = '#111827';
+            ctx.lineWidth = 5;
+            ctx.textAlign = 'center';
+
+            levels.forEach((lv) => {
+                // Horizontal marker line across front face
+                ctx.beginPath();
+                ctx.moveTo(cx - 170, lv.y);
+                ctx.lineTo(cx + 170, lv.y);
+                ctx.stroke();
+
+                ctx.font = 'bold 34px "Patrick Hand", "Inter", sans-serif';
+                ctx.fillText(lv.en, cx - 25, lv.y - 16);
+
+                ctx.font = 'bold 32px "Inter", sans-serif';
+                ctx.fillText(lv.hi, cx - 25, lv.y + 34);
+            });
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        const baseCardboardTex = createCardboardTexture(512, 512);
+        const cardboardMat = new THREE.MeshStandardMaterial({
+            map: baseCardboardTex,
+            roughness: 0.88,
+            metalness: 0.02
+        });
+        const darkCardboardMat = new THREE.MeshStandardMaterial({
+            map: createCardboardTexture(256, 256, null, '#a87e51'),
+            roughness: 0.92
+        });
+
+        // ==========================================
+        // 4. WORKBENCH & CRAFT SUPPLIES PROP DECOR
+        // ==========================================
+        const tableMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(16, 0.5, 12),
+            new THREE.MeshStandardMaterial({ map: createWoodTableTexture(), roughness: 0.8 })
+        );
+        tableMesh.position.set(0, -0.25, 0);
+        tableMesh.receiveShadow = true;
+        scene.add(tableMesh);
+
+        const propsGroup = new THREE.Group();
+        scene.add(propsGroup);
+
+        // Colored paper sheets on left (matching reference photo)
+        const paperColors = [0xf43f5e, 0xfacc15, 0x22c55e, 0xf8fafc];
+        paperColors.forEach((col, idx) => {
+            const pMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 0.015, 1.1),
+                new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 })
+            );
+            pMesh.position.set(-2.95 + idx * 0.08, 0.01 + idx * 0.016, 0.65 + idx * 0.05);
+            pMesh.rotation.y = 0.25 + idx * 0.14;
+            pMesh.receiveShadow = true;
+            propsGroup.add(pMesh);
+        });
+
+        // Masking tape roll
+        const tapeOuter = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.42, 0.42, 0.22, 32),
+            new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 })
+        );
+        tapeOuter.position.set(-3.2, 0.13, 1.15);
+        tapeOuter.castShadow = true;
+        propsGroup.add(tapeOuter);
+
+        const tapeInner = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.26, 0.26, 0.23, 32),
+            new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 })
+        );
+        tapeInner.position.copy(tapeOuter.position);
+        propsGroup.add(tapeInner);
+
+        // White Glue Bottle
+        const glueBody = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.2, 0.55, 24),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+        );
+        glueBody.position.set(-2.6, 0.29, 1.05);
+        glueBody.castShadow = true;
+        propsGroup.add(glueBody);
+
+        const glueCap = new THREE.Mesh(
+            new THREE.ConeGeometry(0.12, 0.24, 24),
+            new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 })
+        );
+        glueCap.position.set(-2.6, 0.66, 1.05);
+        propsGroup.add(glueCap);
+
+        // ==========================================
+        // 5. BUILDABLE MODEL PARTS BY STEP (STEPS 2..12)
+        // ==========================================
+        const modelRoot = new THREE.Group();
+        scene.add(modelRoot);
+
+        const stepGroups = {};
+        function getStepGroup(stepNum) {
+            if (!stepGroups[stepNum]) {
+                const g = new THREE.Group();
+                g.userData = {
+                    step: stepNum,
+                    targetPos: new THREE.Vector3(0, 0, 0),
+                    offsetPos: new THREE.Vector3(0, 1.8, 0.8),
+                    progress: 0
+                };
+                modelRoot.add(g);
+                stepGroups[stepNum] = g;
+            }
+            return stepGroups[stepNum];
+        }
+
+        function createCardboardBox(w, h, d, customMat = cardboardMat) {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), customMat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        // Exact Sloped Backboard Geometry Constants
+        // Tilted backward around X by -BOARD_TILT rad so top leans back and front face looks slightly upward!
+        const BOARD_TILT = 0.30; // ~17.2 degrees backward lean
+        const BOARD_W = 3.6;
+        const BOARD_H = 4.25;
+        const BOARD_T = 0.10;
+        const BOARD_PIVOT_Y = 0.10;
+        const BOARD_PIVOT_Z = 0.15;
+
+        // --- STEP 2: Base Platform, Inclined Backboard & Rear Triangular Support ---
+        const gStep2 = getStepGroup(2);
+        gStep2.userData.offsetPos.set(0, 2.0, -1.0);
+
+        const baseBoard = createCardboardBox(3.6, 0.10, 3.05);
+        baseBoard.position.set(0, 0.05, 0.25);
+        gStep2.add(baseBoard);
+
+        // Parent group aligned with the tilted display board so every surface-mounted part sits 100% flush!
+        const tiltedBoardFrame = new THREE.Group();
+        tiltedBoardFrame.position.set(0, BOARD_PIVOT_Y, BOARD_PIVOT_Z);
+        tiltedBoardFrame.rotation.x = -BOARD_TILT;
+        gStep2.add(tiltedBoardFrame);
+
+        const mainBackboard = createCardboardBox(BOARD_W, BOARD_H, BOARD_T);
+        mainBackboard.position.set(0, BOARD_H / 2, 0);
+        tiltedBoardFrame.add(mainBackboard);
+
+        // Rear vertical & triangular A-frame support gussets (matching photo right-rear view)
+        const rearPillarL = createCardboardBox(0.09, 3.3, 0.12, darkCardboardMat);
+        rearPillarL.position.set(-1.55, 1.75, -1.05);
+        gStep2.add(rearPillarL);
+
+        const rearPillarR = createCardboardBox(0.09, 3.3, 0.12, darkCardboardMat);
+        rearPillarR.position.set(1.55, 1.75, -1.05);
+        gStep2.add(rearPillarR);
+
+        const rearGussetL = createCardboardBox(0.08, 1.9, 1.25, darkCardboardMat);
+        rearGussetL.position.set(-1.55, 1.05, -0.52);
+        gStep2.add(rearGussetL);
+
+        const rearGussetR = createCardboardBox(0.08, 1.9, 1.25, darkCardboardMat);
+        rearGussetR.position.set(1.55, 1.05, -0.52);
+        gStep2.add(rearGussetR);
+
+        // --- STEP 3: Main Header & Bilingual Title Overlay ---
+        const gStep3 = getStepGroup(3);
+        gStep3.userData.offsetPos.set(0, 1.2, 0.6);
+
+        const boardHeaderFrame = new THREE.Group();
+        boardHeaderFrame.position.copy(tiltedBoardFrame.position);
+        boardHeaderFrame.rotation.copy(tiltedBoardFrame.rotation);
+        gStep3.add(boardHeaderFrame);
+
+        const headerTex = createCardboardTexture(1024, 256, (ctx, w, h) => {
+            ctx.fillStyle = '#1e1b18';
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 54px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('AI VILLAGE & TANK MONITOR', w / 2, 95);
+
+            ctx.font = 'bold 48px "Inter", sans-serif';
+            ctx.fillText('(AI ग्रामीण जल एवं टैंक स्तर मॉनिटर)', w / 2, 168);
+        });
+        const headerPlate = new THREE.Mesh(
+            new THREE.PlaneGeometry(BOARD_W - 0.04, 0.95),
+            new THREE.MeshStandardMaterial({ map: headerTex, roughness: 0.88 })
+        );
+        headerPlate.position.set(0, BOARD_H - 0.52, BOARD_T / 2 + 0.003);
+        boardHeaderFrame.add(headerPlate);
+
+        // --- STEP 4: 'VILLAGE WATER TANK' Pedestal & Right Guide Column ---
+        const gStep4 = getStepGroup(4);
+        gStep4.userData.offsetPos.set(-1.2, 1.5, 1.2);
+
+        const TANK_X = -1.08;
+        const TANK_Z = 0.96;
+        const PED_W = 1.24, PED_H = 0.62, PED_D = 1.18;
+
+        const pedTex = createCardboardTexture(512, 256, (ctx, w, h) => {
+            ctx.fillStyle = '#1c1917';
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 48px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('VILLAGE WATER', w / 2, 102);
+            ctx.fillText('TANK', w / 2, 168);
+        });
+
+        const pedestalBox = new THREE.Mesh(
+            new THREE.BoxGeometry(PED_W, PED_H, PED_D),
+            [
+                cardboardMat,
+                cardboardMat,
+                cardboardMat,
+                darkCardboardMat,
+                new THREE.MeshStandardMaterial({ map: pedTex, roughness: 0.88 }),
+                cardboardMat
+            ]
+        );
+        pedestalBox.position.set(TANK_X, 0.10 + PED_H / 2, TANK_Z);
+        pedestalBox.castShadow = true;
+        pedestalBox.receiveShadow = true;
+        gStep4.add(pedestalBox);
+
+        // Vertical cardboard side support column on the right side of the tank pedestal
+        const tankSideColumn = createCardboardBox(0.14, 1.92, 0.24, darkCardboardMat);
+        tankSideColumn.position.set(TANK_X + PED_W / 2 - 0.08, 0.10 + PED_H + 0.92, TANK_Z + 0.08);
+        gStep4.add(tankSideColumn);
+
+        // --- STEP 5: Clear Plastic Water Bottle Tank & Animated Water Cylinder ---
+        const gStep5 = getStepGroup(5);
+        gStep5.userData.offsetPos.set(-1.1, 2.2, 1.0);
+
+        const bottleGroup = new THREE.Group();
+        const BOTTLE_BASE_Y = 0.10 + PED_H;
+        bottleGroup.position.set(TANK_X - 0.06, BOTTLE_BASE_Y, TANK_Z);
+        gStep5.add(bottleGroup);
+
+        const BOTTLE_R = 0.44;
+        const BOTTLE_BODY_H = 1.48;
+
+        // Inner Animated Blue Water Cylinder
+        const waterMat = new THREE.MeshStandardMaterial({
+            color: 0x2589eb,
+            roughness: 0.18,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.78
+        });
+        const waterMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(BOTTLE_R - 0.018, BOTTLE_R - 0.018, BOTTLE_BODY_H, 36),
+            waterMat
+        );
+        waterMesh.position.y = BOTTLE_BODY_H / 2;
+        bottleGroup.add(waterMesh);
+
+        // Glowing water meniscus top disc
+        const waterTopMeniscus = new THREE.Mesh(
+            new THREE.CircleGeometry(BOTTLE_R - 0.016, 36),
+            new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.15, transparent: true, opacity: 0.9 })
+        );
+        waterTopMeniscus.rotation.x = -Math.PI / 2;
+        waterTopMeniscus.position.y = BOTTLE_BODY_H;
+        bottleGroup.add(waterTopMeniscus);
+
+        // Outer Clear PET Bottle Wall + Level Scale Markings ("FULL / भरा हुआ", "MEDIUM / मध्यम", "LOW / खाली/कम")
+        const scaleTex = createBottleScaleTexture();
+        const bottleGlassMat = new THREE.MeshStandardMaterial({
+            map: scaleTex,
+            color: 0xffffff,
+            roughness: 0.12,
+            metalness: 0.08,
+            transparent: true,
+            opacity: 0.58,
+            depthWrite: false
+        });
+        const bottleBody = new THREE.Mesh(
+            new THREE.CylinderGeometry(BOTTLE_R, BOTTLE_R, BOTTLE_BODY_H, 40, 1, true),
+            bottleGlassMat
+        );
+        bottleBody.position.y = BOTTLE_BODY_H / 2;
+        bottleGroup.add(bottleBody);
+
+        // Bottle Shoulder Cone
+        const bottleShoulder = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, BOTTLE_R, 0.34, 36, 1, true),
+            new THREE.MeshStandardMaterial({
+                color: 0xe0f2fe,
+                roughness: 0.15,
+                transparent: true,
+                opacity: 0.42,
+                depthWrite: false
+            })
+        );
+        bottleShoulder.position.y = BOTTLE_BODY_H + 0.17;
+        bottleGroup.add(bottleShoulder);
+
+        // Bottle Neck & Blue Screw Cap
+        const bottleNeck = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.15, 0.16, 0.16, 24),
+            new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.2, transparent: true, opacity: 0.65 })
+        );
+        bottleNeck.position.y = BOTTLE_BODY_H + 0.40;
+        bottleGroup.add(bottleNeck);
+
+        const bottleCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.165, 0.165, 0.15, 28),
+            new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 })
+        );
+        bottleCap.position.y = BOTTLE_BODY_H + 0.52;
+        bottleCap.castShadow = true;
+        bottleGroup.add(bottleCap);
+
+        // --- STEP 6: Hinged 'Cardboard Sensor Flap / सेंसर फ्लैप' & Scale Labels ---
+        const gStep6 = getStepGroup(6);
+        gStep6.userData.offsetPos.set(-0.6, 1.8, 0.9);
+
+        const step6BoardFrame = new THREE.Group();
+        step6BoardFrame.position.copy(tiltedBoardFrame.position);
+        step6BoardFrame.rotation.copy(tiltedBoardFrame.rotation);
+        gStep6.add(step6BoardFrame);
+
+        // Scale text printed onto left side of sloped board ("FULL / भरा हुआ", "MEDIUM", "खाली/कम")
+        const boardScaleTex = createCardboardTexture(512, 1024, (ctx, w, h) => {
+            ctx.fillStyle = '#1c1917';
+            ctx.textAlign = 'center';
+
+            ctx.font = 'bold 42px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('FULL', 235, 455);
+            ctx.font = 'bold 38px "Inter", sans-serif';
+            ctx.fillText('भरा हुआ', 235, 505);
+
+            ctx.font = 'bold 38px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('MEDIUM', 235, 625);
+
+            ctx.font = 'bold 38px "Inter", sans-serif';
+            ctx.fillText('• खाली/कम', 225, 765);
+        });
+        const boardScalePlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.55, 3.1),
+            new THREE.MeshStandardMaterial({ map: boardScaleTex, roughness: 0.88 })
+        );
+        boardScalePlane.position.set(-0.82, 1.72, BOARD_T / 2 + 0.002);
+        step6BoardFrame.add(boardScalePlane);
+
+        // Upper-Left Hinged Sensor Flap Housing Block ("Cardboard Sensor Flap / सेंसर फ्लैप")
+        const flapBlockTex = createCardboardTexture(512, 340, (ctx, w, h) => {
+            ctx.fillStyle = '#1c1917';
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 48px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('Cardboard', w / 2, 72);
+            ctx.fillText('Sensor Flap', w / 2, 130);
+            ctx.font = 'bold 44px "Inter", sans-serif';
+            ctx.fillText('सेंसर फ्लैप', w / 2, 192);
+
+            // Curved arrow pointing to flap hinge
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(270, 215);
+            ctx.quadraticCurveTo(285, 260, 260, 295);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(255, 302);
+            ctx.lineTo(252, 280);
+            ctx.lineTo(272, 288);
+            ctx.fill();
+        });
+
+        const flapHousing = new THREE.Mesh(
+            new THREE.BoxGeometry(1.18, 0.76, 0.14),
+            [
+                darkCardboardMat,
+                darkCardboardMat,
+                darkCardboardMat,
+                darkCardboardMat,
+                new THREE.MeshStandardMaterial({ map: flapBlockTex, roughness: 0.88 }),
+                cardboardMat
+            ]
+        );
+        flapHousing.position.set(-0.92, 2.86, BOARD_T / 2 + 0.07);
+        flapHousing.castShadow = true;
+        step6BoardFrame.add(flapHousing);
+
+        // Pivoting Cardboard Sensor Flap Arm (rotates outward/upward when water rises to FULL!)
+        const sensorFlapPivot = new THREE.Group();
+        sensorFlapPivot.position.set(-0.78, 2.50, BOARD_T / 2 + 0.11);
+        step6BoardFrame.add(sensorFlapPivot);
+
+        const sensorFlapBlade = createCardboardBox(0.24, 0.56, 0.06, darkCardboardMat);
+        sensorFlapBlade.position.set(0, -0.25, 0.03);
+        sensorFlapPivot.add(sensorFlapBlade);
+
+        // Default FULL angle tilts the flap forward toward the AI Camera
+        sensorFlapPivot.rotation.x = -0.58;
+
+        // --- STEP 7: 'AI Camera & Sensor / कैमरा और सेंसर' Module ---
+        const gStep7 = getStepGroup(7);
+        gStep7.userData.offsetPos.set(0.6, 1.8, 1.1);
+
+        const step7BoardFrame = new THREE.Group();
+        step7BoardFrame.position.copy(tiltedBoardFrame.position);
+        step7BoardFrame.rotation.copy(tiltedBoardFrame.rotation);
+        gStep7.add(step7BoardFrame);
+
+        const sensorLabelTex = createCardboardTexture(512, 256, (ctx, w, h) => {
+            ctx.fillStyle = '#1c1917';
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 44px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('AI Camera & Sensor', w / 2, 72);
+            ctx.font = 'bold 40px "Inter", sans-serif';
+            ctx.fillText('कैमरा और सेंसर', w / 2, 130);
+
+            // Pointer arrow down-left to blue cap
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(220, 150); ctx.lineTo(185, 215); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(180, 222); ctx.lineTo(180, 198); ctx.lineTo(198, 208); ctx.fill();
+        });
+        const sensorTitlePlate = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.45, 0.72),
+            new THREE.MeshStandardMaterial({ map: sensorLabelTex, roughness: 0.88 })
+        );
+        sensorTitlePlate.position.set(0.66, 3.05, BOARD_T / 2 + 0.004);
+        step7BoardFrame.add(sensorTitlePlate);
+
+        // Sensor mounting pad, blue bottle cap & white cylindrical barrel
+        const sensorPad = createCardboardBox(0.64, 0.48, 0.05, darkCardboardMat);
+        sensorPad.position.set(0.32, 2.52, BOARD_T / 2 + 0.025);
+        step7BoardFrame.add(sensorPad);
+
+        const blueCapSensor = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.19, 0.16, 32),
+            new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 })
+        );
+        blueCapSensor.rotation.x = Math.PI / 2;
+        blueCapSensor.position.set(0.24, 2.54, BOARD_T / 2 + 0.12);
+        blueCapSensor.castShadow = true;
+        step7BoardFrame.add(blueCapSensor);
+
+        const whiteSensorBarrel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.065, 0.065, 0.34, 24),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+        );
+        whiteSensorBarrel.rotation.z = Math.PI / 2;
+        whiteSensorBarrel.position.set(0.52, 2.54, BOARD_T / 2 + 0.13);
+        whiteSensorBarrel.castShadow = true;
+        step7BoardFrame.add(whiteSensorBarrel);
+
+        const blackSensorTip = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.068, 0.068, 0.09, 24),
+            new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4 })
+        );
+        blackSensorTip.rotation.z = Math.PI / 2;
+        blackSensorTip.position.set(0.72, 2.54, BOARD_T / 2 + 0.13);
+        step7BoardFrame.add(blackSensorTip);
+
+        // Optical scan cone pointing from blue cap toward the Cardboard Sensor Flap
+        const scanBeamMat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const scanBeam = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.85, 24, 1, true), scanBeamMat);
+        scanBeam.rotation.z = Math.PI / 2;
+        scanBeam.position.set(-0.28, 2.48, BOARD_T / 2 + 0.14);
+        step7BoardFrame.add(scanBeam);
+
+        // --- STEP 8: 'AI BRAIN / AI मस्तिष्क' Processing Hub & Colored Wires ---
+        const gStep8 = getStepGroup(8);
+        gStep8.userData.offsetPos.set(1.2, 1.8, 1.0);
+
+        const step8BoardFrame = new THREE.Group();
+        step8BoardFrame.position.copy(tiltedBoardFrame.position);
+        step8BoardFrame.rotation.copy(tiltedBoardFrame.rotation);
+        gStep8.add(step8BoardFrame);
+
+        const brainTopTex = createPaperLabelTexture('#bae6fd', 'AI BRAIN /', 'AI मस्तिष्क', '#b91c1c', '#f472b6');
+        const brainSidePink = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.7 });
+        const brainSideBlue = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.7 });
+        const brainTopMat = new THREE.MeshStandardMaterial({ map: brainTopTex, roughness: 0.65 });
+
+        const brainBox = new THREE.Mesh(
+            new THREE.BoxGeometry(0.78, 0.56, 0.30),
+            [brainSideBlue, brainSideBlue, brainSidePink, brainSidePink, brainTopMat, cardboardMat]
+        );
+        brainBox.position.set(0.84, 1.88, BOARD_T / 2 + 0.15);
+        brainBox.castShadow = true;
+        step8BoardFrame.add(brainBox);
+
+        const hubLabelTex = createCardboardTexture(512, 256, (ctx, w, h) => {
+            ctx.fillStyle = '#1c1917';
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 52px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('Processing', w / 2, 95);
+            ctx.fillText('Hub', w / 2, 165);
+        });
+        const hubLabelPlate = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.92, 0.45),
+            new THREE.MeshStandardMaterial({ map: hubLabelTex, roughness: 0.88 })
+        );
+        hubLabelPlate.position.set(0.86, 1.32, BOARD_T / 2 + 0.004);
+        step8BoardFrame.add(hubLabelPlate);
+
+        // 3 Curved Colored Jumper Wires (Red, Green, Blue)
+        const wireColors = [0xdc2626, 0x16a34a, 0x2563eb];
+        const wireMeshes = [];
+        wireColors.forEach((wCol, idx) => {
+            const off = (idx - 1) * 0.032;
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.76, 2.54 + off, BOARD_T / 2 + 0.14),
+                new THREE.Vector3(1.24 + idx * 0.04, 2.52 + off, BOARD_T / 2 + 0.26),
+                new THREE.Vector3(1.28 + idx * 0.04, 2.15 + off, BOARD_T / 2 + 0.28),
+                new THREE.Vector3(0.95 + off, 2.08, BOARD_T / 2 + 0.24)
+            ]);
+            const tubeMat = new THREE.MeshStandardMaterial({
+                color: wCol,
+                roughness: 0.35,
+                emissive: 0x000000
+            });
+            const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.014, 8, false), tubeMat);
+            wire.castShadow = true;
+            step8BoardFrame.add(wire);
+            wireMeshes.push(wire);
+        });
+
+        // --- STEP 9: Red & Dark-Blue Logic Flowchart Arrows ---
+        const gStep9 = getStepGroup(9);
+        gStep9.userData.offsetPos.set(0, 1.3, 0.8);
+
+        const step9BoardFrame = new THREE.Group();
+        step9BoardFrame.position.copy(tiltedBoardFrame.position);
+        step9BoardFrame.rotation.copy(tiltedBoardFrame.rotation);
+        gStep9.add(step9BoardFrame);
+
+        const flowArrowsTex = createCardboardTexture(512, 1024, (ctx, w, h) => {
+            ctx.clearRect(0, 0, w, h);
+
+            // Red arrow pointing left from AI Brain/Sensor line toward Sensor Flap
+            ctx.strokeStyle = '#b91c1c';
+            ctx.fillStyle = '#b91c1c';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(265, 320);
+            ctx.lineTo(135, 320);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(122, 320);
+            ctx.lineTo(148, 306);
+            ctx.lineTo(148, 334);
+            ctx.fill();
+
+            // Dark Blue Signal Lines
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.fillStyle = '#1e3a8a';
+            ctx.lineWidth = 8;
+
+            // Line 1: Upward arrow from Tank level to AI Camera & Sensor
+            ctx.beginPath();
+            ctx.moveTo(115, 760);
+            ctx.lineTo(115, 355);
+            ctx.lineTo(295, 355);
+            ctx.lineTo(295, 290);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(295, 275);
+            ctx.lineTo(280, 302);
+            ctx.lineTo(310, 302);
+            ctx.fill();
+
+            // Line 2: Downward control line from AI Brain to Automatic Gate/Valve
+            ctx.beginPath();
+            ctx.moveTo(355, 495);
+            ctx.lineTo(215, 495);
+            ctx.lineTo(215, 760);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(215, 776);
+            ctx.lineTo(200, 750);
+            ctx.lineTo(230, 750);
+            ctx.fill();
+        });
+
+        const flowArrowsPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.5, 3.0),
+            new THREE.MeshStandardMaterial({
+                map: flowArrowsTex,
+                transparent: true,
+                alphaTest: 0.1,
+                roughness: 0.85
+            })
+        );
+        flowArrowsPlane.position.set(0.02, 1.85, BOARD_T / 2 + 0.005);
+        step9BoardFrame.add(flowArrowsPlane);
+
+        // --- STEP 10: 'AUTOMATIC GATE / VALVE (स्वचालित गेट)' & Twin Linkage Rods ---
+        const gStep10 = getStepGroup(10);
+        gStep10.userData.offsetPos.set(0.4, 1.4, 1.2);
+
+        const step10BoardFrame = new THREE.Group();
+        step10BoardFrame.position.copy(tiltedBoardFrame.position);
+        step10BoardFrame.rotation.copy(tiltedBoardFrame.rotation);
+        gStep10.add(step10BoardFrame);
+
+        // Label on right of valve ("AUTOMATIC GATE/VALVE / स्वचालित गेट") and bottom ("→ Water Tank")
+        const valveLabelTex = createCardboardTexture(512, 340, (ctx, w, h) => {
+            ctx.fillStyle = '#1c1917';
+            ctx.textAlign = 'left';
+            ctx.font = 'bold 42px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('AUTOMATIC', 95, 85);
+            ctx.fillText('GATE/VALVE', 95, 132);
+            ctx.font = 'bold 38px "Inter", sans-serif';
+            ctx.fillText('स्वचालित गेट', 95, 182);
+
+            // Arrow pointing left to triangular valve
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(85, 115); ctx.lineTo(25, 115); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(15, 115); ctx.lineTo(35, 103); ctx.lineTo(35, 127); ctx.fill();
+
+            // Bottom Water Tank label
+            ctx.font = 'bold 42px "Patrick Hand", "Inter", sans-serif';
+            ctx.fillText('→ Water Tank', 15, 290);
+        });
+
+        const valveLabelPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.45, 0.96),
+            new THREE.MeshStandardMaterial({ map: valveLabelTex, roughness: 0.88 })
+        );
+        valveLabelPlane.position.set(0.62, 0.56, BOARD_T / 2 + 0.004);
+        step10BoardFrame.add(valveLabelPlane);
+
+        // Pivoting Trapezoidal Cardboard Valve Paddle + Pin Axle
+        const valvePivot = new THREE.Group();
+        valvePivot.position.set(-0.08, 0.68, BOARD_T / 2 + 0.08);
+        step10BoardFrame.add(valvePivot);
+
+        const valvePin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.022, 0.022, 0.44, 16),
+            new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.6, roughness: 0.3 })
+        );
+        valvePin.position.set(0.05, 0, 0.03);
+        valvePivot.add(valvePin);
+
+        const trapShape = new THREE.Shape();
+        trapShape.moveTo(-0.22, -0.07);
+        trapShape.lineTo(0.14, -0.16);
+        trapShape.lineTo(0.14, 0.16);
+        trapShape.lineTo(-0.22, 0.07);
+        trapShape.closePath();
+
+        const trapGeo = new THREE.ExtrudeGeometry(trapShape, { depth: 0.035, bevelEnabled: false });
+        const valvePaddle = new THREE.Mesh(trapGeo, darkCardboardMat);
+        valvePaddle.position.set(0, 0, -0.015);
+        valvePaddle.castShadow = true;
+        valvePivot.add(valvePaddle);
+
+        // Twin Thin Wooden Linkage Rods extending from valve toward the Water Tank
+        const rodMat = new THREE.MeshStandardMaterial({ color: 0xe6be8a, roughness: 0.6 });
+        const upperRod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.82, 12), rodMat);
+        upperRod.rotation.z = Math.PI / 2 - 0.16;
+        upperRod.position.set(-0.56, 0.11, 0.02);
+        valvePivot.add(upperRod);
+
+        const lowerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.82, 12), rodMat);
+        lowerRod.rotation.z = Math.PI / 2 - 0.16;
+        lowerRod.position.set(-0.56, -0.04, 0.02);
+        valvePivot.add(lowerRod);
+
+        // Translucent Inlet Supply Tube + Animated Flowing Water Droplets (when Valve is OPEN)
+        const supplyPipe = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.048, 0.048, 0.72, 18),
+            new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.42, roughness: 0.2 })
+        );
+        supplyPipe.rotation.z = Math.PI / 2 - 0.24;
+        supplyPipe.position.set(-0.58, 0.86, 0.54);
+        gStep10.add(supplyPipe);
+
+        const inletFlowStream = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.030, 0.040, 0.70, 16),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 })
+        );
+        inletFlowStream.rotation.z = Math.PI / 2 - 0.24;
+        inletFlowStream.position.set(-0.58, 0.86, 0.54);
+        gStep10.add(inletFlowStream);
+
+        // Animated water droplets shooting from Automatic Valve into the Water Tank & splashing inside!
+        const waterDroplets = [];
+        const dropletMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+        for (let i = 0; i < 10; i++) {
+            const drop = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), dropletMat);
+            drop.visible = false;
+            gStep10.add(drop);
+            waterDroplets.push({ mesh: drop, phase: i / 10 });
+        }
+
+        // Animated glowing signal pulse spheres along the board's logic flowchart & wires
+        const signalPulses = [];
+        const pulseMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        for (let i = 0; i < 3; i++) {
+            const pSphere = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), pulseMat);
+            pSphere.visible = false;
+            step9BoardFrame.add(pSphere);
+            signalPulses.push({ mesh: pSphere, offset: i * 0.33 });
+        }
+        const logicCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.72, 2.25, BOARD_T / 2 + 0.03),
+            new THREE.Vector3(0.28, 2.45, BOARD_T / 2 + 0.03),
+            new THREE.Vector3(0.84, 1.88, BOARD_T / 2 + 0.16),
+            new THREE.Vector3(0.15, 1.35, BOARD_T / 2 + 0.03),
+            new THREE.Vector3(-0.08, 0.72, BOARD_T / 2 + 0.05)
+        ]);
+
+        // --- STEP 11 & 12: Final Calibration & Complete Model Group ---
+        const gStep11 = getStepGroup(11);
+        gStep11.userData.offsetPos.set(0, 0, 0);
+
+        const gStep12 = getStepGroup(12);
+        gStep12.userData.offsetPos.set(0, 0, 0);
+
+        // ==========================================
+        // 6. STEP NAVIGATION, HIDE/SHOW & CAMERA CONTROLS
+        // ==========================================
+        let currentStep = 12;
+        let currentMode = 'sim';
+        let autoPlayInterval = null;
+        let isMobileSheetMinimized = false;
+        let isBuildPanelHidden = false;
+        let isSimPanelHidden = false;
+        let isAutoDemoRunning = false;
+        let autoDemoTimer = null;
+
+        const targetCamPos = new THREE.Vector3(2.45, 3.55, 5.65);
+        const targetLookAt = new THREE.Vector3(0, 1.75, 0.2);
+
+        function syncBuildPanelVisibility() {
+            const buildPanel = document.getElementById('build-panel');
+            const showStepsBtn = document.getElementById('btn-show-steps');
+            const showStepsLabel = document.getElementById('show-steps-label');
+            if (!buildPanel || !showStepsBtn) return;
+
+            if (showStepsLabel) {
+                const autoTag = autoPlayInterval ? ' • Auto' : '';
+                showStepsLabel.textContent = `Show Steps (${currentStep}/${STEPS_DATA.length})${autoTag}`;
+            }
+
+            if (currentMode === 'build') {
+                buildPanel.classList.toggle('hidden', isBuildPanelHidden);
+                showStepsBtn.classList.toggle('hidden', !isBuildPanelHidden);
+            } else {
+                buildPanel.classList.add('hidden');
+                showStepsBtn.classList.add('hidden');
+            }
+        }
+
+        function setBuildPanelHidden(hidden) {
+            isBuildPanelHidden = Boolean(hidden);
+            syncBuildPanelVisibility();
+        }
+
+        function syncSimPanelVisibility() {
+            const simPanel = document.getElementById('sim-panel');
+            const showSimBtn = document.getElementById('btn-show-sim');
+            const showSimLabel = document.getElementById('show-sim-label');
+            if (!simPanel || !showSimBtn) return;
+
+            if (showSimLabel) {
+                showSimLabel.textContent = isAutoDemoRunning ? 'Show Demo • Auto' : 'Show Demo';
+            }
+
+            if (currentMode === 'sim') {
+                simPanel.classList.toggle('hidden', isSimPanelHidden);
+                showSimBtn.classList.toggle('hidden', !isSimPanelHidden);
+            } else {
+                simPanel.classList.add('hidden');
+                showSimBtn.classList.add('hidden');
+            }
+        }
+
+        function setSimPanelHidden(hidden) {
+            isSimPanelHidden = Boolean(hidden);
+            syncSimPanelVisibility();
+        }
+
+        function applyMobileSheetState() {
+            const buildBody = document.getElementById('build-step-body');
+            const buildFooter = document.getElementById('build-step-footer');
+            const buildPanel = document.getElementById('build-panel');
+            const toggleBuildBtn = document.getElementById('btn-toggle-build-sheet');
+
+            const isDesktop = window.innerWidth >= 640;
+            const minimized = !isDesktop && isMobileSheetMinimized;
+
+            if (buildBody && buildFooter && buildPanel && toggleBuildBtn) {
+                buildBody.classList.toggle('hidden', minimized);
+                buildFooter.classList.toggle('hidden', minimized);
+                buildPanel.classList.toggle('max-h-[38vh]', !minimized && !isDesktop);
+                toggleBuildBtn.textContent = minimized ? 'Expand Steps' : 'Minimize';
+            }
+        }
+
+        function toggleMobileSheet() {
+            isMobileSheetMinimized = !isMobileSheetMinimized;
+            applyMobileSheetState();
+        }
+
+        function renderStepPills() {
+            const pillsContainer = document.getElementById('step-pills');
+            if (!pillsContainer) return;
+            pillsContainer.innerHTML = '';
+
+            STEPS_DATA.forEach((item) => {
+                const isActive = item.step === currentStep;
+                const isDone = item.step < currentStep;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => jumpToStep(item.step);
+                btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition ${
+                    isActive
+                        ? 'bg-sky-400 text-stone-950 shadow'
+                        : isDone
+                            ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30'
+                            : 'bg-stone-800 text-stone-400 border border-stone-700 hover:text-stone-200'
+                }`;
+                btn.textContent = `${item.step}`;
+                pillsContainer.appendChild(btn);
+            });
+        }
+
+        function updateUI() {
+            const data = STEPS_DATA[currentStep - 1] || STEPS_DATA[STEPS_DATA.length - 1];
+            const totalSteps = STEPS_DATA.length;
+
+            document.getElementById('step-badge').textContent = `STEP ${data.step} OF ${totalSteps}`;
+            document.getElementById('progress-bar').style.width = `${(data.step / totalSteps) * 100}%`;
+            document.getElementById('step-title').textContent = data.title;
+            document.getElementById('step-desc').textContent = data.desc;
+
+            const bulletsEl = document.getElementById('step-bullets');
+            bulletsEl.innerHTML = '';
+            data.bullets.forEach((b) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-start gap-2 leading-snug';
+                row.textContent = b;
+                bulletsEl.appendChild(row);
+            });
+
+            if (data.tip) {
+                const tipBox = document.createElement('div');
+                tipBox.className = 'mt-2 pt-2 border-t border-white/10 text-[11px] text-amber-300/95 leading-relaxed';
+                tipBox.textContent = `💡 Pro Tip: ${data.tip}`;
+                bulletsEl.appendChild(tipBox);
+            }
+
+            document.getElementById('btn-prev').disabled = currentStep <= 1;
+            document.getElementById('btn-next-text').textContent = currentStep >= totalSteps ? 'Live Demo Mode' : 'Next Step';
+            syncBuildPanelVisibility();
+
+            // Preserve user's manual pinch-zoom & pan on mobile screens while reading A-to-Z steps
+            if (window.innerWidth >= 640 && Array.isArray(data.camPos) && Array.isArray(data.camTarget)) {
+                targetCamPos.set(data.camPos[0], data.camPos[1], data.camPos[2]);
+                targetLookAt.set(data.camTarget[0], data.camTarget[1], data.camTarget[2]);
+                isCameraTransitioning = true;
+            }
+
+            applyMobileSheetState();
+            renderStepPills();
+        }
+
+        function jumpToStep(stepNum) {
+            currentStep = Math.max(1, Math.min(STEPS_DATA.length, Number(stepNum) || 1));
+            updateUI();
+        }
+
+        function nextStep() {
+            if (currentStep < STEPS_DATA.length) {
+                currentStep += 1;
+                updateUI();
+            } else {
+                setMode('sim');
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep -= 1;
+                updateUI();
+            }
+        }
+
+        function stopAutoPlay() {
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                autoPlayInterval = null;
+            }
+            const icon = document.getElementById('autoplay-icon');
+            const text = document.getElementById('autoplay-text');
+            if (icon) icon.textContent = '▶';
+            if (text) text.textContent = 'Auto-Build';
+            syncBuildPanelVisibility();
+        }
+
+        function toggleAutoPlay() {
+            if (autoPlayInterval) {
+                stopAutoPlay();
+                return;
+            }
+            if (currentStep >= STEPS_DATA.length) {
+                currentStep = 1;
+                updateUI();
+            }
+            const icon = document.getElementById('autoplay-icon');
+            const text = document.getElementById('autoplay-text');
+            if (icon) icon.textContent = '⏸';
+            if (text) text.textContent = 'Pause';
+            syncBuildPanelVisibility();
+
+            autoPlayInterval = setInterval(() => {
+                if (currentStep < STEPS_DATA.length) {
+                    currentStep += 1;
+                    updateUI();
+                } else {
+                    stopAutoPlay();
+                }
+            }, 2200);
+        }
+
+        function resetCamera() {
+            isCameraTransitioning = true;
+            const isMobile = window.innerWidth < 640;
+            if (currentMode === 'sim') {
+                setDemoCameraView('full');
+            } else {
+                const data = STEPS_DATA[currentStep - 1] || STEPS_DATA[STEPS_DATA.length - 1];
+                if (isMobile) {
+                    targetCamPos.set(data.camPos[0] * 1.15, data.camPos[1] + 0.85, data.camPos[2] + 1.85);
+                    targetLookAt.set(data.camTarget[0], data.camTarget[1] - 0.25, data.camTarget[2]);
+                } else {
+                    targetCamPos.set(data.camPos[0], data.camPos[1], data.camPos[2]);
+                    targetLookAt.set(data.camTarget[0], data.camTarget[1], data.camTarget[2]);
+                }
+            }
+        }
+
+        // ==========================================
+        // 7. WATER LEVEL, SENSOR FLAP & AUTOMATIC VALVE SIMULATOR
+        // ==========================================
+        let currentWaterPct = 88; // 12% to 95%
+        let targetWaterPct = 88;
+        let sensorPulseTimer = 0;
+        let isVillageDrainActive = false;
+        let autoRefillActive = false;
+
+        function setDemoCameraView(viewName) {
+            const isMobile = window.innerWidth < 640;
+            document.querySelectorAll('.demo-view-btn').forEach(btn => {
+                btn.classList.remove('bg-sky-500/20', 'text-sky-200', 'border-sky-500/40');
+                btn.classList.add('bg-stone-800/90', 'text-stone-200', 'border-stone-600');
+            });
+            const activeBtn = document.getElementById(`view-btn-${viewName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-stone-800/90', 'text-stone-200', 'border-stone-600');
+                activeBtn.classList.add('bg-sky-500/20', 'text-sky-200', 'border-sky-500/40');
+            }
+
+            if (viewName === 'tank') {
+                if (isMobile) {
+                    targetCamPos.set(-2.3, 3.6, 5.2);
+                    targetLookAt.set(-0.85, 1.5, 0.65);
+                } else {
+                    targetCamPos.set(-1.9, 3.0, 4.1);
+                    targetLookAt.set(-0.85, 1.75, 0.65);
+                }
+            } else if (viewName === 'valve') {
+                if (isMobile) {
+                    targetCamPos.set(0.9, 2.7, 4.8);
+                    targetLookAt.set(-0.15, 0.85, 0.4);
+                } else {
+                    targetCamPos.set(0.8, 2.1, 3.7);
+                    targetLookAt.set(-0.15, 1.05, 0.4);
+                }
+            } else {
+                // Full Model View
+                if (isMobile) {
+                    targetCamPos.set(2.4, 4.5, 7.8);
+                    targetLookAt.set(0, 1.15, 0.25);
+                } else {
+                    targetCamPos.set(2.45, 3.55, 5.65);
+                    targetLookAt.set(0, 1.75, 0.2);
+                }
+            }
+            isCameraTransitioning = true;
+        }
+
+        function stopWaterAutoDemo() {
+            if (autoDemoTimer) {
+                clearInterval(autoDemoTimer);
+                autoDemoTimer = null;
+            }
+            isAutoDemoRunning = false;
+            syncSimPanelVisibility();
+            document.getElementById('auto-demo-label').textContent = 'Auto-Demo (Drain → Refill → Full Cut-Off)';
+        }
+
+        function toggleVillageDrainMode() {
+            stopWaterAutoDemo();
+            isVillageDrainActive = !isVillageDrainActive;
+            const btn = document.getElementById('btn-village-drain');
+            if (isVillageDrainActive) {
+                autoRefillActive = false;
+                btn.classList.add('ring-2', 'ring-amber-400', 'bg-amber-500/35');
+                btn.textContent = '⏸ Stop Usage';
+            } else {
+                btn.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-500/35');
+                btn.textContent = '🚰 Village Use';
+            }
+        }
+
+        function startWaterCycleAutoDemo() {
+            if (isAutoDemoRunning) {
+                stopWaterAutoDemo();
+                return;
+            }
+            isVillageDrainActive = false;
+            autoRefillActive = false;
+            const drainBtn = document.getElementById('btn-village-drain');
+            if (drainBtn) {
+                drainBtn.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-500/35');
+                drainBtn.textContent = '🚰 Village Use';
+            }
+
+            isAutoDemoRunning = true;
+            syncSimPanelVisibility();
+            document.getElementById('auto-demo-label').textContent = 'Running Live Cycle Demo...';
+
+            const sequence = ['low', 'medium', 'full'];
+            let idx = 0;
+            applyWaterTarget(sequence[idx], true);
+
+            autoDemoTimer = setInterval(() => {
+                idx += 1;
+                if (idx < sequence.length) {
+                    applyWaterTarget(sequence[idx], true);
+                } else {
+                    stopWaterAutoDemo();
+                }
+            }, 2600);
+        }
+
+        function setWaterLevelMode(levelName) {
+            stopWaterAutoDemo();
+            isVillageDrainActive = false;
+            autoRefillActive = false;
+            const drainBtn = document.getElementById('btn-village-drain');
+            if (drainBtn) {
+                drainBtn.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-500/35');
+                drainBtn.textContent = '🚰 Village Use';
+            }
+            applyWaterTarget(levelName, false);
+        }
+
+        function onManualSliderChange(val) {
+            stopWaterAutoDemo();
+            isVillageDrainActive = false;
+            autoRefillActive = false;
+            targetWaterPct = Number(val);
+            sensorPulseTimer = 1.2;
+            updateLevelHighlightUI(targetWaterPct);
+        }
+
+        function updateLevelHighlightUI(pct) {
+            document.querySelectorAll('.lvl-btn').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-sky-400/60', 'ring-amber-400/60', 'ring-rose-400/60');
+            });
+            if (pct <= 36) {
+                document.getElementById('lvl-btn-low').classList.add('ring-2', 'ring-rose-400/60');
+            } else if (pct <= 72) {
+                document.getElementById('lvl-btn-medium').classList.add('ring-2', 'ring-amber-400/60');
+            } else {
+                document.getElementById('lvl-btn-full').classList.add('ring-2', 'ring-sky-400/60');
+            }
+        }
+
+        function applyWaterTarget(levelName, fromAuto) {
+            if (levelName === 'low') {
+                targetWaterPct = 22;
+            } else if (levelName === 'medium') {
+                targetWaterPct = 56;
+            } else {
+                targetWaterPct = 88;
+            }
+            document.getElementById('water-slider').value = targetWaterPct;
+            sensorPulseTimer = 1.1;
+            updateLevelHighlightUI(targetWaterPct);
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            stopAutoPlay();
+
+            const btnBuild = document.getElementById('btn-mode-build');
+            const btnSim = document.getElementById('btn-mode-sim');
+
+            if (mode === 'build') {
+                stopWaterAutoDemo();
+                isBuildPanelHidden = false;
+                isSimPanelHidden = false;
+                btnBuild.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow-md flex items-center gap-1.5";
+                btnSim.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-stone-300 hover:text-white hover:bg-white/10 flex items-center gap-1.5";
+                syncSimPanelVisibility();
+                updateUI();
+            } else {
+                currentStep = 12;
+                isBuildPanelHidden = false;
+                isSimPanelHidden = false;
+                btnSim.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-md flex items-center gap-1.5";
+                btnBuild.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-stone-300 hover:text-white hover:bg-white/10 flex items-center gap-1.5";
+                syncBuildPanelVisibility();
+                syncSimPanelVisibility();
+                setDemoCameraView('full');
+            }
+            applyMobileSheetState();
+        }
+
+        // ==========================================
+        // 8. MAIN ANIMATION LOOP
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Animate step-by-step assembly parts flying into place
+            for (let s = 2; s <= 12; s++) {
+                const group = stepGroups[s];
+                if (!group) continue;
+                const isVisible = s <= currentStep;
+                const targetProg = isVisible ? 1 : 0;
+                group.userData.progress += (targetProg - group.userData.progress) * Math.min(1, dt * 7.5);
+
+                const p = group.userData.progress;
+                if (p < 0.01) {
+                    group.visible = false;
+                } else {
+                    group.visible = true;
+                    const ease = 1 - Math.pow(1 - p, 3);
+                    group.position.lerpVectors(group.userData.offsetPos, group.userData.targetPos, ease);
+                }
+            }
+
+            if (isBuildPanelHidden && currentMode === 'build') {
+                const lbl = document.getElementById('show-steps-label');
+                if (lbl) {
+                    lbl.textContent = `Show Steps (${currentStep}/${STEPS_DATA.length})${autoPlayInterval ? ' • Auto' : ''}`;
+                }
+            }
+
+            // 2. Smoothly glide camera on button click (stops immediately on user touch/drag/scroll)
+            if (isCameraTransitioning) {
+                camera.position.lerp(targetCamPos, Math.min(1, dt * 5));
+                controls.target.lerp(targetLookAt, Math.min(1, dt * 5));
+                if (camera.position.distanceTo(targetCamPos) < 0.03) {
+                    isCameraTransitioning = false;
+                }
+            }
+
+            // 3. Real-Time Water Height, Cardboard Sensor Flap, AI Wires & Automatic Gate/Valve Kinematics
+            // Handle realistic Village Water Usage (Drain) & Automatic Refill Loop
+            if (isVillageDrainActive) {
+                if (!autoRefillActive) {
+                    targetWaterPct = Math.max(18, targetWaterPct - dt * 11.5);
+                    if (targetWaterPct <= 22) {
+                        autoRefillActive = true; // AI Brain triggers automatic refill at LOW!
+                        sensorPulseTimer = 2.0;
+                    }
+                } else {
+                    targetWaterPct = Math.min(90, targetWaterPct + dt * 14.0);
+                    sensorPulseTimer = 0.5;
+                    if (targetWaterPct >= 88) {
+                        autoRefillActive = false; // AI Brain shuts valve at FULL!
+                        sensorPulseTimer = 1.5;
+                    }
+                }
+                document.getElementById('water-slider').value = Math.round(targetWaterPct);
+                updateLevelHighlightUI(targetWaterPct);
+            }
+
+            const prevWaterPct = currentWaterPct;
+            currentWaterPct += (targetWaterPct - currentWaterPct) * Math.min(1, dt * 3.6);
+            if (Math.abs(currentWaterPct - prevWaterPct) > 0.08) {
+                sensorPulseTimer = Math.max(sensorPulseTimer, 0.35);
+            }
+
+            const pctRound = Math.round(currentWaterPct);
+            const normLevel = currentWaterPct / 100; // 0.12 .. 0.95
+
+            // Scale water cylinder height inside the clear bottle & animate gentle surface ripple
+            const waterH = Math.max(0.14, BOTTLE_BODY_H * normLevel);
+            waterMesh.scale.y = normLevel;
+            waterMesh.position.y = waterH / 2;
+            waterTopMeniscus.position.y = waterH + Math.sin(elapsed * 8) * 0.005;
+
+            // Cardboard Sensor Flap swings outward/upward (-0.66 rad ~38° at FULL, -0.04 rad ~2° at LOW)
+            const targetFlapRotX = THREE.MathUtils.lerp(-0.04, -0.66, normLevel);
+            sensorFlapPivot.rotation.x += (targetFlapRotX - sensorFlapPivot.rotation.x) * Math.min(1, dt * 8);
+            const flapDeg = Math.round(Math.abs(sensorFlapPivot.rotation.x) * (180 / Math.PI));
+
+            // Automatic Gate/Valve swings OPEN (+0.58 rad) when tank is LOW to refill, and CLOSES (0.0 rad) when FULL!
+            const isLow = pctRound <= 36;
+            const isMedium = pctRound > 36 && pctRound <= 72;
+            const isFilling = isLow || autoRefillActive || (targetWaterPct > currentWaterPct + 1.5);
+            const targetValveRotY = isFilling ? 0.58 : isMedium ? 0.24 : 0.0;
+            valvePivot.rotation.y += (targetValveRotY - valvePivot.rotation.y) * Math.min(1, dt * 7);
+
+            // Animate blue water stream & flowing droplets into the tank when Automatic Gate/Valve is OPEN
+            if (isFilling || isMedium) {
+                const flowStrength = isFilling ? 1.0 : 0.45;
+                inletFlowStream.material.opacity = (0.48 + Math.sin(elapsed * 18) * 0.18) * flowStrength;
+                waterDroplets.forEach((dObj) => {
+                    dObj.phase = (dObj.phase + dt * (1.8 * flowStrength)) % 1;
+                    const t = dObj.phase;
+                    dObj.mesh.visible = true;
+                    // Travel along the supply pipe from valve (-0.25, 0.95, 0.42) into the bottle (-0.98, 0.78, 0.85)
+                    dObj.mesh.position.set(
+                        THREE.MathUtils.lerp(-0.22, -0.96, t),
+                        THREE.MathUtils.lerp(0.95, 0.76, t) + Math.sin(t * Math.PI) * 0.05,
+                        THREE.MathUtils.lerp(0.42, 0.84, t)
+                    );
+                });
+            } else {
+                inletFlowStream.material.opacity = 0;
+                waterDroplets.forEach(dObj => dObj.mesh.visible = false);
+            }
+
+            // Pulse AI Camera scanner beam, jumper wires & traveling logic spheres along the board flowchart
+            const st1 = document.getElementById('pipe-stage-1');
+            const st2 = document.getElementById('pipe-stage-2');
+            const st3 = document.getElementById('pipe-stage-3');
+            const st4 = document.getElementById('pipe-stage-4');
+
+            if (sensorPulseTimer > 0) {
+                sensorPulseTimer = Math.max(0, sensorPulseTimer - dt);
+                scanBeamMat.opacity = 0.45 + Math.sin(elapsed * 24) * 0.22;
+                wireMeshes.forEach((w, idx) => {
+                    w.material.emissive.setHex(wireColors[idx]);
+                    w.material.emissiveIntensity = 0.7 + Math.sin(elapsed * 20 + idx) * 0.35;
+                });
+                signalPulses.forEach((pObj) => {
+                    const u = (elapsed * 0.95 + pObj.offset) % 1;
+                    const pt = logicCurve.getPoint(u);
+                    pObj.mesh.position.copy(pt);
+                    pObj.mesh.visible = true;
+                });
+                [st1, st2, st3, st4].forEach(el => {
+                    if (el) {
+                        el.classList.add('border-sky-400', 'text-sky-200', 'bg-sky-500/20');
+                    }
+                });
+            } else {
+                scanBeamMat.opacity = 0;
+                wireMeshes.forEach(w => w.material.emissiveIntensity = 0);
+                signalPulses.forEach(pObj => pObj.mesh.visible = false);
+                [st1, st2, st3, st4].forEach(el => {
+                    if (el) {
+                        el.classList.remove('border-sky-400', 'text-sky-200', 'bg-sky-500/20');
+                    }
+                });
+            }
+
+            // Update Live Telemetry Readouts
+            document.getElementById('slider-pct-label').textContent = `${pctRound}%`;
+            document.getElementById('readout-flap').textContent = `${flapDeg}°`;
+
+            if (isLow || autoRefillActive) {
+                document.getElementById('ai-status-badge').textContent = autoRefillActive ? `REFILL ${pctRound}%` : `LOW ${pctRound}%`;
+                document.getElementById('readout-level').textContent = autoRefillActive ? 'REFILLING' : 'LOW 🪫';
+                document.getElementById('readout-valve').textContent = 'OPEN 💧';
+                document.getElementById('sim-step-indicator').textContent = 'Valve Open → Water Flowing In';
+                document.getElementById('sim-log').innerHTML = `<span class="text-rose-300">🪫 <b>LOW / REFILL (${pctRound}% • खाली/कम):</b> Sensor Flap drops (${flapDeg}°) → AI Brain opens <b>Automatic Gate/Valve</b> &amp; pumps fresh water into the Village Tank!</span>`;
+            } else if (isMedium) {
+                document.getElementById('ai-status-badge').textContent = `MED ${pctRound}%`;
+                document.getElementById('readout-level').textContent = 'MEDIUM 💧';
+                document.getElementById('readout-valve').textContent = 'PARTIAL';
+                document.getElementById('sim-step-indicator').textContent = 'Medium Level • Regulated';
+                document.getElementById('sim-log').innerHTML = `<span class="text-amber-300">💧 <b>MEDIUM (${pctRound}% • मध्यम):</b> Sensor Flap at ${flapDeg}° → AI Camera &amp; Brain maintain balanced village water flow.</span>`;
+            } else {
+                document.getElementById('ai-status-badge').textContent = `FULL ${pctRound}%`;
+                document.getElementById('readout-level').textContent = 'FULL 🌊';
+                document.getElementById('readout-valve').textContent = 'CLOSED 🔒';
+                document.getElementById('sim-step-indicator').textContent = 'Tank Full → Valve Shut';
+                document.getElementById('sim-log').innerHTML = `<span class="text-sky-300">🌊 <b>FULL (${pctRound}% • भरा हुआ):</b> Cardboard Sensor Flap raised (${flapDeg}°) → AI Brain shuts <b>Automatic Gate/Valve</b> to prevent overflow!</span>`;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Responsive Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            applyMobileSheetState();
+        });
+
+        window.onload = function () {
+            updateUI();
+            setMode('sim');
+            applyMobileSheetState();
+            animate();
+        };
+    </script>
+</body>
+</html>
